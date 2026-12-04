@@ -24,6 +24,7 @@ def add_features(data: pd.DataFrame) -> pd.DataFrame:
     logger.info("1. 1D and 5D log-returns")
     data["lr_oc_1d"] = np.log(data["close"] / data["open"])
     data["lr_oc_5d"] = np.log(data["close"].shift(-4) / data["open"])
+    data["fut_lr_oc_5d"] = data["lr_oc_5d"].shift(-1)
 
     logger.info("2. Historical volatility")
     data["lr_vol_20d"] = data["lr_oc_1d"].ewm(halflife=20).std()
@@ -37,9 +38,8 @@ def add_features(data: pd.DataFrame) -> pd.DataFrame:
         ).mean()
         data[f"close_ewm_{w}d"] = data["close"].ewm(halflife=w).mean()
 
-    for avg_type, (slow, fast) in product(
-        ["sma", "ewm"],
-        [(50, 200), (25, 100)]
+    for avg_type, (fast, slow) in product(
+            ["sma", "ewm"], [(50, 200), (25, 100)]
     ):
         data[f"close_{avg_type}_{fast}d_{slow}d_rel_pos"] = calc_rel_pos(
             fast=data[f"close_{avg_type}_{fast}d"],
@@ -54,5 +54,7 @@ def add_features(data: pd.DataFrame) -> pd.DataFrame:
     data["CCI_20d"] = talib.CCI(h, l, c, timeperiod=20)
     data["MACD"], data["MACD_signal"], data["MACD_hist"] = (
         talib.MACD(c, fastperiod=12, slowperiod=26, signalperiod=9))
+
+
 
     return data
